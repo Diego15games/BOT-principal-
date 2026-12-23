@@ -5,12 +5,18 @@ ButtonBuilder,
 ButtonStyle
 } from "discord.js";
 
-export function painelStaff(){
+export function painelStaff(config = {}){
 
 const embed=new EmbedBuilder()
 .setColor("#ED4245")
 .setTitle("🛡️ Sistema Staff")
-.setDescription("Configure a Staff.");
+.setDescription(
+  "Configure os cargos e canais da equipe.\n\n" +
+  `• **Moderador:** ${config.modRoleId ? `<@&${config.modRoleId}>` : '*Não definido*'}\n` +
+  `• **Administrador:** ${config.adminRoleId ? `<@&${config.adminRoleId}>` : '*Não definido*'}\n` +
+  `• **Fundador:** ${config.donoRoleId ? `<@&${config.donoRoleId}>` : '*Não definido*'}\n` +
+  `• **Logs:** ${config.logChannelId ? `<#${config.logChannelId}>` : '*Não definido*'}`
+);
 
 const row1=new ActionRowBuilder()
 .addComponents(

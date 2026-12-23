@@ -20,12 +20,14 @@ function emojiDoMenu(valor) {
 }
 
 function primeiraLinha(texto) {
-  const linha = String(texto || '')
+  const linhas = String(texto || '')
     .split('\n')
     .map(l => l.trim())
-    .find(Boolean);
+    .filter(Boolean);
 
-  return linha ? linha.slice(0, 100) : null;
+  if (!linhas.length) return null;
+  // Junta as linhas com um espaço ou traço para caber no limite de 100 caracteres do Discord
+  return linhas.join(' - ').slice(0, 100);
 }
 
 // Painel público único: uma embed e um menu com todos os tickets.
