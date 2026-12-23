@@ -40,6 +40,7 @@ import { painelRegistro } from '../panels/painelRegistro.js';
 import { painelStaff } from '../panels/painelStaff.js';
 import { painelGeral } from '../panels/painelGeral.js';
 import { painelFundador } from '../panels/painelFundador.js';
+import { executarFundadorInteracao } from '../systems/painelFundadorSystem.js';
 
 import {
   pegarConfig,
@@ -356,6 +357,8 @@ export default {
 
         // BOTÕES DO SISTEMA XP
         if (await executarBotoesXP(interaction)) return;
+
+    if (await executarFundadorInteracao(interaction)) return;
 
         // NAVEGAÇÃO DOS PAINÉIS
         const paineis = {
@@ -1118,6 +1121,7 @@ if (id === 'ticket_notificar_player') {
 
       // ENVIO DOS MODAIS
 if (interaction.isModalSubmit()) {
+    if (await executarFundadorInteracao(interaction)) return;
   const [id, tipoParam] = interaction.customId.split(':');
 
 // ADICIONAR STAFF INFORMADO NO MODAL
