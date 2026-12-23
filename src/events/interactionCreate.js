@@ -1,4 +1,3 @@
-import { painelFundador } from '../panels/painelFundador.js';
 import {
   Events,
   ModalBuilder,
@@ -40,6 +39,7 @@ import {
 import { painelRegistro } from '../panels/painelRegistro.js';
 import { painelStaff } from '../panels/painelStaff.js';
 import { painelGeral } from '../panels/painelGeral.js';
+import { painelFundador } from '../panels/painelFundador.js';
 
 import {
   pegarConfig,
@@ -377,121 +377,6 @@ export default {
           );
         }
 
-        
-        // BOTÃO ENVIAR ANÚNCIO (ABRE PAINEL INTERATIVO)
-        if (id === 'dono_anuncio') {
-          const embed = new EmbedBuilder()
-            .setColor('#FF0000')
-            .setTitle('📢 Criador de Anúncios')
-            .setDescription(
-              'Configure o seu anúncio clicando nos botões abaixo:\n\n' +
-              '• 📝 **Título**\n' +
-              '• 📄 **Descrição**\n' +
-              '• 🖼️ **Imagem**\n' +
-              '• 🎨 **Cor**\n' +
-              '• 📌 **Canal**\n' +
-              '• 👥 **Menções**\n\n' +
-              '✨ Após configurar, clique em **📤 Enviar Anúncio**!'
-            );
-
-          const r1 = new ActionRowBuilder().addComponents(
-            new ButtonBuilder().setCustomId('anuncio_titulo').setLabel('Título').setEmoji('📝').setStyle(ButtonStyle.Primary),
-            new ButtonBuilder().setCustomId('anuncio_descricao').setLabel('Descrição').setEmoji('📄').setStyle(ButtonStyle.Primary),
-            new ButtonBuilder().setCustomId('anuncio_imagem').setLabel('Imagem').setEmoji('🖼️').setStyle(ButtonStyle.Secondary)
-          );
-
-          const r2 = new ActionRowBuilder().addComponents(
-            new ButtonBuilder().setCustomId('anuncio_cor').setLabel('Cor').setEmoji('🎨').setStyle(ButtonStyle.Secondary),
-            new ButtonBuilder().setCustomId('anuncio_canal').setLabel('Canal').setEmoji('📌').setStyle(ButtonStyle.Secondary),
-            new ButtonBuilder().setCustomId('anuncio_mencao').setLabel('Menção').setEmoji('👥').setStyle(ButtonStyle.Secondary)
-          );
-
-          const r3 = new ActionRowBuilder().addComponents(
-            new ButtonBuilder().setCustomId('anuncio_preview').setLabel('Pré-visualização').setEmoji('👀').setStyle(ButtonStyle.Secondary),
-            new ButtonBuilder().setCustomId('anuncio_enviar').setLabel('📤 Enviar Anúncio').setStyle(ButtonStyle.Success),
-            new ButtonBuilder().setCustomId('staff_dono').setLabel('Voltar').setEmoji('⬅️').setStyle(ButtonStyle.Danger)
-          );
-
-          return interaction.reply({
-            embeds: [embed],
-            components: [r1, r2, r3],
-            flags: 64
-          });
-        }
-
-        // ABRIR MODAIS DE CADA OPÇÃO DO ANÚNCIO
-        if (['anuncio_titulo', 'anuncio_descricao', 'anuncio_imagem', 'anuncio_cor', 'anuncio_canal', 'anuncio_mencao'].includes(id)) {
-          const cfg = {
-            anuncio_titulo: { campo: 'titulo', titulo: 'Título', label: 'Digite o título:', style: TextInputStyle.Short },
-            anuncio_descricao: { campo: 'descricao', titulo: 'Descrição', label: 'Digite o texto:', style: TextInputStyle.Paragraph },
-            anuncio_imagem: { campo: 'imagem', titulo: 'Imagem', label: 'URL da imagem:', style: TextInputStyle.Short },
-            anuncio_cor: { campo: 'cor', titulo: 'Cor', label: 'Código HEX (ex: #FF0000):', style: TextInputStyle.Short },
-            anuncio_canal: { campo: 'canalId', titulo: 'Canal', label: 'ID do canal:', style: TextInputStyle.Short },
-            anuncio_mencao: { campo: 'mencao', titulo: 'Menção', label: '@everyone ou IDs:', style: TextInputStyle.Short }
-          }[id];
-
-          return interaction.showModal(
-            makeModal(`anuncio_modal_${cfg.campo}`, cfg.titulo, 'valor', cfg.label, cfg.style)
-          );
-        }
-
-        // PREVIEW E ENVIO DO ANÚNCIO
-        if (id === 'anuncio_preview' || id === 'anuncio_enviar') {
-          const dados = await db.collection('anunciosTemp').findOne({ guildId: interaction.guildId }) || {};
-          const titulo = dados.titulo || 'Sem Título';
-          const descricao = dados.descricao || 'Sem descrição.';
-          const imagem = dados.imagem || null;
-          const cor = dados.cor || '#FF0000';
-          const canalId = dados.canalId;
-          const mencaoInput = dados.mencao || '';
-
-          const embed = new EmbedBuilder()
-            .setColor(cor.startsWith('#') ? cor : '#FF0000')
-            .setTitle(titulo)
-            .setDescription(descricao)
-            .setFooter({ text: `Enviado por ${interaction.user.tag}`, iconURL: interaction.user.displayAvatarURL() })
-            .setTimestamp();
-
-          if (imagem) embed.setImage(imagem);
-
-          if (id === 'anuncio_preview') {
-            return interaction.reply({
-              content: '👀 **Pré-visualização:**',
-              embeds: [embed],
-              flags: 64
-            });
-          }
-
-          if (id === 'anuncio_enviar') {
-            if (!canalId) {
-              return interaction.reply({ content: '❌ Defina o canal de destino antes de enviar!', flags: 64 });
-            }
-
-            const canal = await interaction.guild.channels.fetch(canalId).catch(() => null);
-            if (!canal || !canal.isTextBased()) {
-              return interaction.reply({ content: '❌ Canal inválido ou não encontrado.', flags: 64 });
-            }
-
-            let mencao = '';
-            if (mencaoInput.toLowerCase().includes('everyone')) mencao += '@everyone ';
-            if (mencaoInput.toLowerCase().includes('here')) mencao += '@here ';
-            const ids = mencaoInput.match(/\d+/g);
-            if (ids) {
-              for (const cid of ids) {
-                mencao += `<@&${cid}> `;
-              }
-            }
-
-            await canal.send({
-              content: mencao.trim() || undefined,
-              embeds: [embed],
-              allowedMentions: { parse: ['everyone', 'roles', 'users'] }
-            });
-
-            return interaction.reply({ content: `✅ Anúncio enviado com sucesso em ${canal}!`, flags: 64 });
-          }
-        }
-
         // NOVO TICKET
         if (id === 'ticket_novo') {
           return interaction.showModal(
@@ -568,6 +453,29 @@ export default {
               `${renomeados ? `, ${renomeados} canal(is) renomeado(s)` : ''}` +
               `${falhas ? `, ${falhas} canal(is) não puderam ser renomeados` : ''}.`
           });
+        }
+
+        // BOTÕES DO PAINEL DO FUNDADOR
+        if (id === 'dono_status') {
+          return interaction.reply({
+            content: `📊 **Status do Bot:** Online e operando normalmente!\n🟢 Uptime: <t:${Math.floor((Date.now - client.uptime) / 1000)}:R>`,
+            ...privateReply
+          });
+        }
+
+        if (id === 'dono_ping') {
+          return interaction.reply({
+            content: `🏓 **Latência:** ${client.ws.ping}ms`,
+            ...privateReply
+          });
+        }
+
+        if (id === 'dono_desligar') {
+          await interaction.reply({
+            content: '🔌 Desligando o bot...',
+            ...privateReply
+          });
+          process.exit(0);
         }
 
         // PAINEL PÚBLICO ÚNICO
